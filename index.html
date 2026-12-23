@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Пиксель УЗВ">
+<title>Пиксель УЗВ — симулятор аквариума</title>
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAACk0lEQVR4nO3dIU5kQRRAUZog8C0QTEgLwhp6DRgWgkWORGJZCIbFEBQBwQ5wPWIUskj/FFzO0T/5JW6eeqlarTfb3QFEHM4+AOyToEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpBzN+vHj1dPQ95cPFwudhBITmhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUqbtcvw2rzdvs4/wyZ+709lHWIQJTYqgSRE0KYImRdCkCJoUQZMiaFIETYqgSRE0Kav1Zrub8ePRezlGjd7j8d12LX66WbsiJjQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KRk7+UY3c04vn5Z6CT/fdyfDX1//vd96Pvn25Oh76tMaFIETYqgSRE0KYImRdCkCJoUQZMiaFIETYqgScnucozeC/F6MLZrsTS7GV9jQpMiaFIETYqgSRE0KYImRdCkCJoUQZMiaFIETcqP2eUYfTNl1NJvgny3N1xmvYGyNBOaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSVuvNdjf7ELAvJjQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBk/IPVsoiC5IEYAoAAAAASUVORK5CYII=">
+<meta name="theme-color" content="#0a1220">
+<style>
+:root{
+  --bg:#0a1220; --panel:#132038; --panel2:#1b2c4a; --edge:#0b1626;
+  --ink:#eaf2ff; --dim:#8fa8c8; --gold:#ffd23e; --ok:#3ecf6e; --warn:#f7b23e; --bad:#f0544f;
+  --accent:#37b7ff;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"SF Mono",Menlo,Consolas,"Courier New",monospace;
+  font-size:13px; overflow:hidden;
+  user-select:none; -webkit-user-select:none;
+  touch-action:manipulation;
+}
+#app{display:flex;flex-direction:column;height:100dvh;}
+header{
+  display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px;
+  background:var(--panel);border-bottom:3px solid var(--edge);
+  position:relative;z-index:5;
+}
+.pill{
+  background:var(--panel2);border:2px solid var(--edge);padding:4px 8px;
+  font-size:12px;white-space:nowrap;
+}
+#topGap{flex:1;}
+button.btn{
+  font-family:inherit;font-size:12px;color:var(--ink);background:var(--panel2);
+  border:2px solid var(--edge);padding:6px 8px;cursor:pointer;
+  box-shadow:2px 2px 0 #000;
+}
+button.btn:active{transform:translate(2px,2px);box-shadow:none;}
+button.btn.on{background:#2b5c8f;}
+button.btn.gold{background:#7a5a12;}
+button.btn.green{background:#1e5e33;}
+button.btn.red{background:#7a2222;}
+main{
+  flex:1;overflow-y:auto;overflow-x:hidden;padding:8px;display:flex;flex-direction:column;gap:8px;
+  -webkit-overflow-scrolling:touch;
+}
+#canvasWrap{
+  background:#0d1b2e;border:3px solid var(--edge);
+  aspect-ratio:16/10;max-height:46dvh;width:100%;
+}
+#cv{width:100%;height:100%;display:block;image-rendering:pixelated;}
+#alerts{display:flex;flex-direction:column;gap:4px;}
+.alert{
+  padding:6px 8px;border:2px solid var(--edge);font-size:12px;line-height:1.35;
+  box-shadow:2px 2px 0 #000;
+}
+.alert.warn{background:#5e3d10;}
+.alert.bad{background:#5e1614;}
+#params{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+}
+.param{
+  background:var(--panel);border:2px solid var(--edge);padding:5px 6px 7px;
+  box-shadow:2px 2px 0 #000;cursor:pointer;position:relative;
+}
+.param .pname{font-size:10px;color:var(--dim);white-space:nowrap;}
+.param .pval{font-size:14px;font-weight:bold;margin-top:2px;}
+.param .bar{height:4px;background:#0d1b2e;margin-top:4px;position:relative;}
+.param .bar i{position:absolute;left:0;top:0;bottom:0;max-width:100%;}
+nav#tabs{
+  display:flex;background:var(--panel);border-top:3px solid var(--edge);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+nav#tabs button{
+  flex:1;padding:10px 2px;background:none;border:none;color:var(--dim);
+  font-family:inherit;font-size:11px;cursor:pointer;border-top:3px solid transparent;
+}
+nav#tabs button.on{color:var(--ink);border-top-color:var(--accent);background:var(--panel2);}
+section#panel{
+  background:var(--panel);border-top:3px solid var(--edge);
+  max-height:44dvh;overflow-y:auto;padding:8px;
+  -webkit-overflow-scrolling:touch;
+}
+.card{background:var(--panel2);border:2px solid var(--edge);padding:8px;margin-bottom:8px;box-shadow:2px 2px 0 #000;}
+.card h3{font-size:13px;margin-bottom:6px;}
+.card p{font-size:12px;line-height:1.45;color:#cfe0f5;}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.row button{flex:1;min-width:72px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.shopItem{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  background:var(--panel);border:2px solid var(--edge);padding:8px;margin-bottom:6px;
+}
+.shopItem .info{flex:1;min-width:0;}
+.shopItem .nm{font-size:12px;font-weight:bold;}
+.shopItem .ds{font-size:10px;color:var(--dim);line-height:1.3;margin-top:2px;}
+.price{color:var(--gold);font-size:12px;white-space:nowrap;}
+.slider{width:100%;margin-top:6px;accent-color:var(--accent);}
+.q{padding:8px;border:2px solid var(--edge);margin-bottom:6px;background:var(--panel2);}
+.q .t{font-size:12px;font-weight:bold;}
+.q .d{font-size:11px;color:#cfe0f5;margin-top:3px;line-height:1.4;}
+.q.done{opacity:.45;}
+.q .r{color:var(--gold);font-size:11px;}
+.pageBtns{display:flex;gap:6px;margin-top:8px;}
+.pageBtns button{flex:1;}
+#toast{
+  position:fixed;left:50%;bottom:52%;transform:translateX(-50%);
+  background:#000c;border:2px solid var(--edge);padding:8px 12px;font-size:12px;
+  opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:86%;
+  text-align:center;
+}
+#toast.show{opacity:1;}
+h2.sect{font-size:13px;color:var(--dim);margin:4px 0 6px;text-transform:uppercase;letter-spacing:1px;}
+.modal{
+  position:fixed;inset:0;background:#000a;z-index:40;display:none;
+  align-items:center;justify-content:center;padding:16px;
+}
+.modal.show{display:flex;}
+.modal .box{
+  background:var(--panel);border:3px solid var(--edge);box-shadow:4px 4px 0 #000;
+  padding:14px;max-width:420px;width:100%;max-height:80dvh;overflow-y:auto;
+}
+.modal h3{margin-bottom:8px;font-size:14px;}
+.modal p{font-size:12px;line-height:1.5;color:#cfe0f5;margin-bottom:8px;}
+.small{font-size:10px;color:var(--dim);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="pill" id="coinPill">🪙 <span id="coins">0</span></div>
+    <div class="pill">День <span id="day">1</span> · <span id="clock">08:00</span></div>
+    <div id="topGap"></div>
+    <button class="pill btn" id="speedBtn">x1</button>
+    <button class="pill btn" id="helpBtn">?</button>
+  </header>
+  <main>
+    <div id="canvasWrap"><canvas id="cv"></canvas></div>
+    <div id="alerts"></div>
+    <div id="params"></div>
+  </main>
+  <nav id="tabs">
+    <button data-tab="tank" class="on">🏠 Бак УЗВ</button>
+    <button data-tab="shrimp">🦐 Креветочник</button>
+    <button data-tab="shop">🛒 Магазин</button>
+    <button data-tab="learn">📖 Учёба</button>
+  </nav>
+  <section id="panel"></section>
+</div>
+<div id="toast"></div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<script>
+"use strict";
+/* ============ ПАЛИТРА И СПРАЙТЫ ============ */
+const PAL={'.':null,'K':'#101820','k':'#2a3242','r':'#e8443a','R':'#a82c25','o':'#f7941d','O':'#c96f12','y':'#ffd23e','w':'#f5f0e6','b':'#3a86ff','B':'#2456b0','c':'#6fd6ff','g':'#3ecf6e','G':'#1e7d2f','p':'#c58bd8','s':'#8d7a5a','S':'#5c4a33','q':'#c9a86c','m':'#7f8c9b','d':'#3c4858','f':'#ff8fb0','e':'#1b1006','a':'#e8443a','A':'#b8322c'};
+function drawSpr(ctx,spr,x,y,sc,flip,tint){
+  for(let j=0;j<spr.length;j++){const row=spr[j];
+    for(let i=0;i<row.length;i++){
+      let ch=row[flip?row.length-1-i:i];
+      if(ch==='.')continue;
+      let col=PAL[ch]||ch;
+      if(tint)col=tint;
+      ctx.fillStyle=col;
+      ctx.fillRect(x+(flip?row.length-1-i:i)*sc,y+j*sc,sc,sc);
+    }
+  }
+}
+// формы: b=тело f=плавник/хвост e=глаз w=белок
+const FISH_A=[
+'.f..........',
+'.f....bbb...',
+'.ff.bbbbbbb.',
+'.ffbwwbebbb.',
+'.ff.bbbbbbb.',
+'.f....bbb...',
+'............'];
+const FISH_B=[
+'............',
+'.f...bbbb...',
+'.ff.bbbbbbb.',
+'fffbwwbebbb.',
+'.ff.bbbbbbb.',
+'......bb....',
+'............'];
+const SHRIMP_A=[
+'.....aa....',
+'..aaaa..a..',
+'.aawaaaa.a.',
+'.aawwaaa...',
+'..aaaaaa...',
+'...aa..aa..',
+'..a...a..a.',
+'...........'];
+const SHRIMP_B=[
+'.....aa....',
+'..aaaa..a..',
+'.aawaaaa.a.',
+'.aawwaaa...',
+'..aaaaaa...',
+'...aaaa....',
+'...a..a..a.',
+'...........'];
+const PLANT_SPR=[
+'...g...g...g.',
+'..gg..g.g..g.',
+'.gGg.gGg.gGg.',
+'..gGgGgG..gG.',
+'.gGgGgGg.gGg.',
+'.gGgGgGgGgGg.',
+'gGGGGGGGGGGG.',
+'GGGGGGGGGGGG.'];
+const MOSS_SPR=[
+'..g.g..g..g.g..',
+'.gGgggGgg.gGgg.',
+'.gGgGgGgGggGgG.',
+'..gGgGgGgGgGg..',
+'.ggGgGgGgGggg..',
+'gGGGGGGGGGGGGGg'];
+/* ============ ВИДЫ И ОБОРУДОВАНИЕ ============ */
+const FISH={
+ guppy:{nm:'Гуппи',pr:20,sl:40,temp:[20,28],ph:[6.5,8],load:1,gd:10,fd:1,o2min:4.5,nh3max:.15,no3max:150,w:2,shrimpSafe:true,body:'o',fin:'R'},
+ neon:{nm:'Неон',pr:30,sl:55,temp:[20,26],ph:[6,7.5],load:1,gd:12,fd:.8,o2min:5,nh3max:.1,no3max:150,w:1.5,shrimpSafe:true,body:'c',fin:'B'},
+ gold:{nm:'Золотая рыбка',pr:50,sl:95,temp:[10,24],ph:[6.5,8.5],load:4,gd:22,fd:3,o2min:4.5,nh3max:.1,no3max:300,w:30,body:'o',fin:'y'},
+ cat:{nm:'Сомик',pr:40,sl:75,temp:[20,27],ph:[6.5,7.8],load:3,gd:18,fd:2,o2min:4,nh3max:.1,no3max:200,w:60,bottom:true,body:'s',fin:'S'},
+ trout:{nm:'Радужная форель',tag:'рыбоводная',pr:120,sl:260,temp:[10,18],ph:[6.5,7.8],load:6,gd:26,fd:2.5,o2min:7,nh3max:.03,no3max:275,w:200,body:'m',fin:'f'},
+ sturgeon:{nm:'Осётр',tag:'рыбоводная',pr:150,sl:320,temp:[14,20],ph:[6.5,7.8],load:8,gd:30,fd:3,o2min:6,nh3max:.05,no3max:200,w:300,bottom:true,body:'d',fin:'S'},
+ carp:{nm:'Карп',tag:'рыбоводная',pr:60,sl:130,temp:[22,28],ph:[6.5,8],load:5,gd:20,fd:2.5,o2min:4.5,nh3max:.1,no3max:300,w:200,body:'q',fin:'O'},
+ channel:{nm:'Канальный сом',tag:'рыбоводная',pr:70,sl:150,temp:[26,30],ph:[6.5,8],load:5,gd:20,fd:2.5,o2min:3.5,nh3max:.1,no3max:400,w:150,bottom:true,body:'m',fin:'d'},
+ tilapia:{nm:'Тилапия',tag:'рыбоводная',pr:55,sl:120,temp:[26,30],ph:[6.5,8],load:4.5,gd:18,fd:2.5,o2min:3.5,nh3max:.1,no3max:300,w:250,body:'g',fin:'G'},
+ guppyBig:{nm:'Гуппи (взрослая)',pr:0,sl:60,temp:[20,28],ph:[6.5,8],load:2,gd:0,fd:1.5,o2min:4.5,nh3max:.15,no3max:150,w:4,shrimpSafe:true,body:'O',fin:'r'}
+};
+const SHRIMP_KIND={nm:'Вишнёвая креветка',pr:25,sl:45,temp:[20,26],ph:[6.5,8],load:.4,gd:14,fd:.3,o2min:5,nh3max:.05,no3max:100,w:2};
+const MODS={
+ tank:{nm:'Бак 100 л',ds:'Основа системы. Чем больше объём, тем стабильнее вода.',pr:200},
+ pump:{nm:'Насос',ds:'Качает воду по кругу. Без насоса фильтры не работают!',pr:150},
+ mech:{nm:'Мех. фильтр',ds:'Ловит грязь и муту. Забивается — надо чистить.',pr:120},
+ bio:{nm:'Биофильтр',ds:'Дом бактерий: NH3 → NO2 → NO3. Уровни 1–3.',pr:250},
+ aero:{nm:'Аэратор',ds:'Насыщает воду кислородом. Ночью незаменим.',pr:100},
+ heater:{nm:'Нагреватель',ds:'Держит заданную температуру.',pr:120},
+ uv:{nm:'УФ-лампа',ds:'Убивает зелень в толще воды.',pr:180},
+ plant:{nm:'Растения',ds:'Днём потребляют NO3 и выделяют O2. Приют для креветок.',pr:60},
+ decor:{nm:'Укрытия',ds:'Уютно для рыб, креветкам — обязательны.',pr:40},
+ big:{nm:'Бак 300 л',ds:'Апгрейд объёма. Стабильнее по всем показателям.',pr:400},
+ sponge:{nm:'Фильтр-губка',ds:'Мех+био для креветочника. Мягкий поток.',pr:200}
+};
+const CONSUM={
+ feed:{nm:'Корм',ds:'Не перекармливай! Излишки гниют в аммиак.',pr:20},
+ shrFeed:{nm:'Корм для креветок',ds:'Листья и спирулина. Совсем чуть-чуть.',pr:15},
+ bacteria:{nm:'Бактерии (старт)',ds:'Ускоряют созревание биофильтра.',pr:60},
+ med:{nm:'Лекарство',ds:'Лечит больных рыб. Плюс вода должна быть ок!',pr:60},
+ waterAdd:{nm:'Долив воды',ds:'Восстанавливает уровень после подмены.',pr:0}
+};
+const PARAMS=[
+ {id:'t',nm:'Темп',unit:'°C'},
+ {id:'o2',nm:'O₂',unit:'мг/л'},
+ {id:'ph',nm:'pH',unit:''},
+ {id:'nh3',nm:'NH₃ своб.',unit:'мг/л'},
+ {id:'no2',nm:'Нитрит',unit:'мг/л'},
+ {id:'no3',nm:'Нитрат',unit:'мг/л'},
+ {id:'turb',nm:'Мутность',unit:''},
+ {id:'alg',nm:'Водоросли',unit:''}
+];
+/* ============ СОСТОЯНИЕ ============ */
+const DEFAULT={coins:500,tmin:8*60,day:1,speed:1,tab:'tank',questIdx:0,questClaimed:[],seen:{},tutStep:0,
+ tanks:{main:null,shrimp:null},feed:3,shrFeed:5,bacteria:1,med:1,log:[]};
+function newTank(type){
+ return {type,
+  vol:0,big:false,mods:{pump:false,mech:false,bio:0,aero:false,heater:false,uv:false,plant:0,decor:0,sponge:false},
+  heaterSet:24,light:true,
+  w:{level:100,t:20,ph:7.0,nh3:0,no2:0,no3:0,o2:7,turb:0,alg:0},
+  bacteria:0,dirty:0,ents:[],food:[],bubbles:[],dirtP:[],
+  stressAll:0,medTimer:0
+ };
+}
+let S=null;
+function load(){
+ try{const raw=localStorage.getItem('uzv_save');if(raw){S=JSON.parse(raw);if(!S.tanks.main||!S.tanks.shrimp)return false;return true;}}catch(e){}
+ S=JSON.parse(JSON.stringify(DEFAULT));S.tanks.main=newTank('main');S.tanks.shrimp=newTank('shrimp');
+ return false;
+}
+function save(){try{localStorage.setItem('uzv_save',JSON.stringify(S));}catch(e){}}
+function curTank(){return S.tanks[S.tab==='shrimp'?'shrimp':'main'];}
+function curType(){return S.tab==='shrimp'?'shrimp':'main';}
+/* ============ ТОСТ ============ */
+let toastT=null;
+function toast(msg){
+ const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+ clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+/* ============ ЭКОНОМИКА ============ */
+function buy(cost,label){
+ if(S.coins<cost){toast('Не хватает монет 🪙');return false;}
+ S.coins-=cost;toast('Куплено: '+label+' (−'+cost+')');return true;
+}
+/* ============ ЗАДАНИЯ ============ */
+const QUESTS=[
+ {t:'Собери основу УЗВ',d:'В магазине купи Бак 100 л и Насос. Циркуляция воды — сердце УЗВ.',r:60,ck:()=>{const k=S.tanks.main;return k.vol>0&&k.mods.pump;}},
+ {t:'Включи аэрацию',d:'Рыбам нужен кислород. Купи аэратор и включи его.',r:40,ck:()=>S.tanks.main.mods.aero},
+ {t:'Посели рыбку',d:'Купи рыбку в магазине — например, гуппи. Гуппи неприхотливы.',r:50,ck:()=>S.tanks.main.ents.some(e=>e.fish)},
+ {t:'Первое кормление',d:'Нажми «Кормить». Сыпь понемногу: то, что не съели, гниёт.',r:30,ck:()=>S.tanks.main.ents.some(e=>e.fedToday)},
+ {t:'Запусти биофильтр',d:'Купи биофильтр и добавь бактерий. Он созревает несколько дней — следи за аммиаком!',r:80,ck:()=>S.tanks.main.mods.bio>0&&S.tanks.main.bacteria>.2},
+ {t:'Держи воду чистой',d:'Созревший фильтр превращает аммиак в нитрит, а нитрит в нитрат. Дожди нитрат до нормы подменой воды.',r:80,ck:()=>S.tanks.main.w.fnh3<.02&&S.tanks.main.w.no2<.2&&S.tanks.main.w.no3<60&&S.tanks.main.ents.some(e=>e.fish)},
+ {t:'Апгрейд фильтрации',d:'Мех. фильтр ловит грязь. Купи его, а когда забьётся — почисти.',r:60,ck:()=>S.tanks.main.mods.mech},
+ {t:'Растения для баланса',d:'Растения едят нитрат. Посади пару штук.',r:50,ck:()=>S.tanks.main.mods.plant>=2},
+ {t:'Собери креветочник',d:'Креветки очень чувствительны к воде! Купи креветочный куб и фильтр-губку.',r:80,ck:()=>{const k=S.tanks.shrimp;return k.vol>0&&k.mods.sponge;}},
+ {t:'Колония креветок',d:'Посели креветок, посади растения, держи воду идеальной — и они начнут размножаться.',r:120,ck:()=>S.tanks.shrimp.ents.length>=4},
+ {t:'Рыбоводная партия',d:'Форель — холодноводный вид: ей нужна вода 10–18 °C и O₂ ≥ 7 мг/л, а тилапия и канальный сом любят 26–30 °C. Заведи форель или осетра!',r:150,ck:()=>S.tanks.main.ents.some(e=>e.fish&&(e.fish==='trout'||e.fish==='sturgeon'))},
+ {t:'Профессор УЗВ',d:'Твоя система стабильно работает 5 дней без происшествий: аммиак и нитрит около нуля.',r:150,ck:()=>S.tanks.main.ents.some(e=>e.fish)&&S.tanks.main.w.fnh3<.03&&S.tanks.main.w.no2<.1}
+];
+/* ============ СИМУЛЯЦИЯ ============ */
+const DAY_SECONDS=45; // реальных секунд на игровые сутки при x1
+let acc=0;
+function tempTarget(k){
+ const amb=20;let tg=amb;
+ if(k.mods.heater)tg=k.heaterSet;
+ return tg;
+}
+function bioCap(k){ // пропускная способность биофильтра, усл. единиц аммиака/час игры
+ if(k.type==='shrimp')return k.mods.sponge?k.bacteria*0.35:0;
+ return k.mods.bio*k.bacteria*0.1;
+}
+function flow(k){
+ if(k.type==='shrimp')return k.mods.sponge?1:0;
+ return k.mods.pump?(k.mods.mech?1:.6):0;
+}
+function loadNow(k){return k.ents.reduce((s,e)=>s+(e.fish?FISH[e.fish].load:(e.shrimp?SHRIMP_KIND.load:0))*e.size,0);}
+function fishCount(k){return k.ents.filter(e=>e.fish).length;}
+function shrimpCount(k){return k.ents.filter(e=>e.shrimp).length;}
+// доля свободного (ядовитого) NH3 от общего аммония — формула Эмерсона (1977), из учебника Жигина
+function nh3Frac(T,pH){const pKa=0.09018+2729.92/(T+273.15);return 1/(1+Math.pow(10,pKa-pH));}
+// ихтиомасса, кг
+function densKg(k){return k.ents.reduce((s,e)=>{const sp=e.fish?FISH[e.fish]:(e.shrimp?SHRIMP_KIND:null);return sp?s+sp.w*e.size/1000:s;},0);}
+function fishSpecs(k){return k.ents.filter(e=>e.fish&&FISH[e.fish]).map(e=>FISH[e.fish]);}
+function doTick(dt){ // dt — реальные секунды
+ const gmin=dt*S.speed*(24*60/DAY_SECONDS); // игровых минут
+ S.tmin+=gmin;
+ while(S.tmin>=1440){S.tmin-=1440;S.day++;dailyEvents();}
+ const gh=gmin/60; // игровых часов
+ for(const id of ['main','shrimp']){
+  const k=S.tanks[id];simTank(k,gh,id);
+ }
+ checkQuests();
+}
+function clampWater(k){
+ const w=k.w;w.nh3=Math.max(0,w.nh3);w.no2=Math.max(0,w.no2);w.no3=Math.max(0,w.no3);
+ w.turb=Math.max(0,Math.min(100,w.turb));w.alg=Math.max(0,Math.min(100,w.alg));
+ w.o2=Math.max(0,Math.min(14,w.o2));w.level=Math.max(20,Math.min(100,w.level));
+ w.t=Math.max(2,Math.min(34,w.t));w.ph=Math.max(5.5,Math.min(9,w.ph));
+}
+function simTank(k,gh,id){
+ if(k.vol<=0)return;
+ const w=k.w;
+ const biomass=loadNow(k);
+ const shrimps=shrimpCount(k);
+ // === азотный цикл ===
+ // корм и отходы -> аммиак
+ let waste=0;
+ k.food=k.food.filter(f=>{f.age+=gh;
+   const eaten=Math.min(f.amount,gh*1.2*(f.type==='shr'?1.2:1));f.amount-=eaten;
+   if(eaten>0.01)waste+=eaten*.55;
+   if(f.age>3&&f.amount>0){const rot=f.amount*Math.min(1,gh*1.5);waste+=rot*2.5;f.amount-=rot;}
+   if(f.amount<=0.02){waste+=f.amount*.6;return false;}return f.age<6;});
+ const poop=biomass*gh*.5;
+ waste+=poop;
+ w.nh3+=waste*.9/Math.max(8,k.vol*.5);
+ // гниение несъеденного на дне учтено выше
+ // биофильтр
+ const bio=bioCap(k)*gh;
+ const tOK=k.w.t>=12&&k.w.t<=32, o2OK=w.o2>3, phOK=w.ph>6&&w.ph<8.6;
+ let eff=1;if(!tOK)eff*=.15;if(!o2OK)eff*=.3;if(!phOK)eff*=.5;
+ const n1=Math.min(w.nh3,bio);w.nh3-=n1;w.no2+=n1;
+ const n2=Math.min(w.no2,bio*.9);w.no2-=n2;w.no3+=n2*.9;
+ // бактерии растут, если есть аммиак и вода пригодна
+ const cap=k.type==='shrimp'?(k.mods.sponge?1:0):k.mods.bio;
+ if(cap>0&&tOK&&o2OK){
+  const growth=(0.008*(w.nh3>0.02?1:0.2))*eff*gh;
+  k.bacteria=Math.min(cap,k.bacteria+growth);
+ }
+ // рост без фильтра — ничего не съедает: аммиак копится
+ // кислород
+ let o2need=biomass*gh*.5+shrimps*gh*.15+cap*gh*.3;
+ let o2prod=0;
+ const isDay=S.tmin>6*60&&S.tmin<21*60;
+ if(k.mods.plant>0&&isDay)o2prod+=k.mods.plant*gh*.15;
+ if(k.mods.aero)o2prod+=gh*1.5;
+ const tempO2=7.2-Math.max(0,(w.t-22))*.22;
+ w.o2+= (o2prod-o2need)*.9+ (tempO2-w.o2)*gh*.8;
+ // уф и водоросли
+ const uv=k.mods.uv&&isDay;
+ if(w.no3>25&&w.t>16&&isDay)w.alg+=(k.light?gh*.8:gh*.15);
+ if(uv)w.alg-=gh*8;
+ w.alg-=gh*.05;
+ if(w.no3<20)w.alg-=gh*.15;
+ if(w.alg<0)w.alg=0;if(w.alg>100)w.alg=100;
+ // растения потребляют нитрат
+ if(k.mods.plant>0&&isDay)w.no3-=k.mods.plant*gh*.05;
+ // механическая фильтрация
+ if(k.mods.mech&&k.mods.pump){w.turb-=gh*3.5*(1-k.dirty/150);k.dirty+=gh*(.8+biomass*.4);}
+ if(k.type==='shrimp'&&k.mods.sponge){w.turb-=gh*1.5;k.dirty+=gh*(2+shrimps*.5);}
+ if(k.dirty>100)k.dirty=100;
+ if(k.mods.mech&&k.mods.pump&&k.dirty>85)w.turb+=gh*1.2;
+ // температура
+ const tg=tempTarget(k);
+ w.t+=(tg-w.t)*gh*(k.mods.heater?1.4:.5)+(k.vol>=300?0:0);
+ w.t+=(20-w.t)*gh*.03*(k.mods.heater?0:1); // дрейф к комнатной без нагревателя
+ // pH дрейф
+ w.ph+=(7.2-w.ph)*gh*.05- w.no3*.0003*gh;
+ // испарение? упростим: без него
+ // мутность от грязи на дне
+ if(k.food.length>2)w.turb+=gh*.8;
+ // стресс рыб и события
+ let stressNow=0;
+ w.fnh3=w.nh3*nh3Frac(w.t,w.ph); // свободный аммиак — ядовитая форма (доля растёт с pH и температурой)
+ let nh3max=.15,no3max=150,o2min=5,o2low=2;
+ const fs=fishSpecs(k);
+ if(k.type==='shrimp'){nh3max=.05;no3max=100;o2min=5;o2low=3;}
+ else if(fs.length){nh3max=Math.min(...fs.map(F=>F.nh3max));no3max=Math.min(...fs.map(F=>F.no3max));o2min=Math.min(...fs.map(F=>F.o2min));o2low=Math.max(2,o2min-2);}
+ if(w.fnh3>.05)stressNow+=2;else if(w.fnh3>.02)stressNow+=1;
+ if(w.nh3>5)stressNow+=1.5;else if(w.nh3>2)stressNow+=.5; // общий аммоний: сигнал перегрузки системы
+ if(w.no2>1)stressNow+=2;else if(w.no2>.3)stressNow+=1;
+ if(w.no3>no3max)stressNow+=1.5;else if(w.no3>no3max*.7)stressNow+=.5;
+ if(w.o2<o2low)stressNow+=2;else if(w.o2<o2min)stressNow+=1;
+ if(k.vol&&densKg(k)/(k.vol/1000)>100)stressNow+=1; // перезаселение: в УЗВ держат 50–100 кг/м³
+ if(id==='shrimp'&&w.alg>15&&w.no2>0)w.no2=Math.max(0,w.no2-gh*.002*w.alg); // хлорелла снижает нитриты (эффект замечен у креветок)
+ if(id==='main'){for(const e of k.ents)if(e.fish&&FISH[e.fish]){const F=FISH[e.fish];
+  if(w.t<F.temp[0]-1||w.t>F.temp[1]+1)stressNow+=1;
+  if(w.ph<F.ph[0]||w.ph>F.ph[1])stressNow+=.5;}}
+ if(id==='shrimp'){for(const e of k.ents)if(e.shrimp){
+  if(w.t<18||w.t>27)stressNow+=1;
+  if(w.fnh3>.05)stressNow+=2;
+  if(w.no2>.3)stressNow+=2;
+  if(k.mods.plant<1)stressNow+=.5;}}
+ k.stressAll=Math.max(0,k.stressAll+stressNow*gh-gh*1.5);
+ if(k.medTimer>0)k.medTimer-=gh;
+ for(const e of k.ents){
+  e.age=(e.age||0)+gh;
+  const spec=e.fish?FISH[e.fish]:SHRIMP_KIND;
+  // поедание корма
+  if(k.food.length>0&&e.hunger>0&&!e.dead){
+   e.hunger=Math.max(0,e.hunger-gh*spec.fd*3);
+   if(e.fish)e.fedToday=true;
+  }
+  // голод
+  const need=spec.fd*gh*.35;
+  e.hunger+=need;
+  if(e.hunger>10)e.hunger=10;
+  // рост
+  if(e.hunger<4&&e.size<1&&spec.gd>0){e.size=Math.min(1,e.size+gh/(spec.gd*24));e.growXP=(e.growXP||0)+gh;}
+  // болезнь
+  if(!e.sick&&stressNow>1.5&&Math.random()<stressNow*.005*gh){e.sick=true;pushAlert(id,'⚠️ '+(e.fish?FISH[e.fish].nm:'Креветка')+' плохо себя чувствует!');}
+  if(e.sick){e.hp=(e.hp||3)-(stressNow>0.5?gh*.15:0)+(k.medTimer>0?gh*.5:0)+(stressNow<0.2?gh*.25:0);
+   if(e.hp>3.5){e.sick=false;e.hp=0;}
+   if(e.hp<-4){e.dead=true;}
+  }
+  // смерть от критических значений
+  const dNH3=e.shrimp?.12:Math.max(.15,nh3max*2), dNO2=e.shrimp?2.2:2, dP=e.shrimp?.012:.02;
+  if(w.fnh3>dNH3||w.no2>dNO2||(w.o2<2&&Math.random()<.3)||w.t>spec.temp[1]+4||w.t<spec.temp[0]-4){
+   if(Math.random()<dP*gh) {e.dead=true;pushAlert(id,'💀 '+(e.fish?FISH[e.fish].nm:'Креветка')+' погибла... Проверь воду!');}
+  }
+  if(e.hunger>=10&&Math.random()<.005*gh){e.dead=true;pushAlert(id,'💀 '+(e.fish?FISH[e.fish].nm:'Креветка')+' погибла от голода...');}
+ }
+ // мёртвые -> аммиак
+ k.ents=k.ents.filter(e=>{if(e.dead){w.nh3+=e.fish?FISH[e.fish].load*.4:SHRIMP_KIND.load*.4;S.coins+=0;return false;}return true;});
+ // размножение креветок
+ if(id==='shrimp'&&shrimps>=2&&k.mods.plant>=2&&k.mods.decor>=1&&stressNow<.3&&w.fnh3<.02&&w.no2<.15&&w.t>=20&&w.t<=26&&w.o2>5){
+  const females=k.ents.filter(e=>e.shrimp&&e.female).length;
+  const ready=k.ents.filter(e=>e.shrimp&&e.berries&&e.berriesT!==undefined);
+  for(const e of ready){e.berriesT-=gh;if(e.berriesT<=0){e.berries=false;e.cool=6;
+    for(let i=0;i<2;i++)if(shrimpCount(k)<30)k.ents.push({shrimp:true,kind:'shr',size:.15,x:Math.random()*140+20,y:90+Math.random()*15,vx:0,female:Math.random()<.5,hunger:2});
+    pushAlert(id,'🦐 Из икры вылупились креветочки!');}
+  }
+  for(const e of k.ents){
+   if(e.shrimp&&!e.berries&&(!e.cool||e.cool<=0)&&e.female&&e.size>.7&&Math.random()<.05*(w.t>=21&&w.t<=25?1.5:1)*gh){e.berries=true;e.berriesT=5;}
+   if(e.cool)e.cool-=gh;
+  }
+ }
+ clampWater(k);
+}
+function dailyEvents(){
+ for(const e of S.tanks.main.ents)e.fedToday=false;
+ for(const e of S.tanks.shrimp.ents)e.fedToday=false;
+}
+function pushAlert(id,msg){
+ if(!S.alerts)S.alerts={main:[],shrimp:[]};
+ S.alerts[id].unshift({msg,t:Date.now()});if(S.alerts[id].length>3)S.alerts[id].length=3;
+}
+function feed(type,amount){
+ if(amount===undefined)amount=2;
+ const k=curTank();
+ if(k.vol<=0){toast('Сначала купи бак в магазине!');return;}
+ if(k.ents.length===0){toast('Некому есть 🙂');return;}
+ const shr=type==='shr';
+ k.food.push({type,amount,age:0,x:60+Math.random()*60});
+ if(!shr)for(const e of k.ents)if(e.fish)e.fedToday=true;
+ else for(const e of k.ents)if(e.shrimp)e.fedToday=true;
+}
+function waterChange(pct){
+ const k=curTank(),w=k.w;
+ if(w.level<100&&pct===0){w.level=100;S.coins-=0;toast('Долил воду');return;}
+ const f=pct/100;
+ w.nh3*=1-f;w.no2*=1-f;w.no3*=1-f;w.turb*=1-f;w.alg*=1-f*.5;
+ w.t=w.t*(1-f)+20*f;w.o2=w.o2*(1-f)+7*f;w.level=Math.max(20,w.level-pct*0.4);
+ k.stressAll=Math.max(0,k.stressAll-2);
+ toast('Подмена '+pct+'% — не забудь долить воду!');
+}
+function cleanFilter(){
+ const k=curTank();
+ if(k.type==='shrimp'){if(!k.mods.sponge){toast('Нет фильтра');return;}
+  k.dirty=Math.max(0,k.dirty-40);k.bacteria=Math.max(.05,k.bacteria-.1);toast('Прополоскать губку в аквариумной воде — бактерии живы!');
+ }else{
+  if(!k.mods.mech){toast('Нет мех. фильтра');return;}
+  k.dirty=Math.max(0,k.dirty-60);toast('Мех. фильтр почищен');
+ }
+ renderPanel();
+}
+function addBacteria(){
+ const k=curTank();
+ if(S.bacteria<=0){toast('Нет стартовых бактерий — купи в магазине');return;}
+ S.bacteria--;k.bacteria=Math.min(bioCapCap(k),k.bacteria+.3);toast('Бактерии добавлены, созревание ускорено!');
+}
+function bioCapCap(k){return k.type==='shrimp'?1:k.mods.bio;}
+function treat(){
+ const k=curTank();
+ if(S.med<=0){toast('Нет лекарства');return;}
+ const sick=k.ents.filter(e=>e.sick).length;
+ if(!sick){toast('Больных нет');return;}
+ S.med--;k.medTimer=24;toast('Лечение началось. И проверь показатели воды!');renderPanel();
+}
+function light(){const k=curTank();k.light=!k.light;toast(k.light?'Свет включён':'Свет выключен');renderPanel();}
+function checkQuests(){
+ // авто-выдача выполненных
+ while(S.questIdx<QUESTS.length){
+  const q=QUESTS[S.questIdx];
+  if(q.ck()){S.coins+=q.r;S.questIdx++;toast('✅ Задание: «'+q.t+'» +'+q.r+' 🪙');}
+  else break;
+ }
+}
+/* ============ РЕНДЕР ============ */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let animT=0;
+function resize(){
+ const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+}
+window.addEventListener('resize',resize);
+function initEnts(k){
+ const n=k.ents.length;
+ for(const e of k.ents){
+  if(e.x===undefined){
+   e.x=30+Math.random()*110;e.y=30+Math.random()*55;e.vx=0;e.vy=0;e.ft=Math.random()*10;e.phase=Math.random()*6;
+  }
+ }
+}
+function render(dt){
+ animT+=dt;
+ if(!cv.width)resize();
+ const k=curTank(),id=curType();
+ const sc=cv.width/200;
+ ctx.setTransform(sc,0,0,sc,0,0);
+ ctx.clearRect(0,0,200,125);
+ initEnts(k);
+ const isDay=S.tmin>6*60&&S.tmin<21*60;
+ // фон комнаты
+ ctx.fillStyle='#151d2c';ctx.fillRect(0,0,200,125);
+ ctx.fillStyle='#0f1626';ctx.fillRect(0,95,200,30);
+ if(id==='main')drawMainTank(k,isDay);
+ else drawShrimpTank(k,isDay);
+ // ночной фильтр
+ const dark=(isDay?(k.light?0:.14):.45);
+ if(dark>0){ctx.fillStyle='rgba(8,10,40,'+dark+')';ctx.fillRect(0,0,200,125);}
+}
+function drawGravel(x0,x1,y0,y1){
+ ctx.fillStyle='#6b5540';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+ for(let i=0;i<(x1-x0)*(y1-y0)/22;i++){
+  const px=x0+Math.random()*(x1-x0),py=y0+Math.random()*(y1-y0);
+  ctx.fillStyle=Math.random()<.5?'#7d6247':'#5a4634';
+  ctx.fillRect(px,py,2,2);
+ }
+}
+function waterTint(w){
+ const turb=w.turb/100,alg=w.alg/100;
+ const g=Math.round(120+alg*100),b=Math.round(180-turb*60-alg*30),r=Math.round(90+turb*40);
+ return 'rgba('+r+','+g+','+b+',0.32)';
+}
+function updateEnts(k,dt){
+ for(const e of k.ents){
+  e.ft+=dt*(e.fish?4:2);
+  const spec=e.fish?FISH[e.fish]:SHRIMP_KIND;
+  const speed=(e.fish?8+6*e.size:6)*dt*(e.dead?0:(e.hunger>6?1.4:1));
+  if(e.dead){e.vy=20*dt;e.y+=e.vy;if(e.y>92)e.y=92;continue;}
+  // цель
+  if(!e.tx||Math.hypot(e.tx-e.x,e.ty-e.y)<3||Math.random()<.01){
+   e.tx=25+Math.random()*125;
+   e.ty=spec.bottom?80+Math.random()*12:25+Math.random()*58;
+  }
+  if(e.hunger>5.5&&k.food.length){
+   const f=k.food.reduce((a,b)=>a&&a.age<10?a:b,k.food[0]);
+   if(f){e.tx=f.x;e.ty=f.y||55;}
+  }
+  const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy)||1;
+  e.vx=dx/d*speed;e.vy=dy/d*speed*.6;
+  e.x+=e.vx;e.y+=e.vy;
+  if(e.x<12)e.x=12;if(e.x>165)e.x=165;
+  if(e.y<16)e.y=16;if(e.y>92)e.y=92;
+  e.sickFlick=e.sick?(Math.sin(animT*8)>0):(false);
+ }
+ // корм
+ for(const f of k.food){f.x=f.x||70;f.vy=(f.vy||0)+dt*20;f.y=(f.y||10)+f.vy;if(f.y>88){f.y=88;f.vy=0;}}
+ // пузырьки
+ if(k.mods.aero&&Math.random()<dt*6)k.bubbles.push({x:170,y:88,vy:-22-Math.random()*10,r:1+Math.random()*1.5});
+ if(k.type==='shrimp'&&k.mods.sponge&&Math.random()<dt*2)k.bubbles.push({x:52,y:80,vy:-15,r:1});
+ for(const b of k.bubbles){b.y+=b.vy*dt;b.x+=Math.sin(animT*4+b.y)*.2;}
+ k.bubbles=k.bubbles.filter(b=>b.y>16);
+ // грязь
+ if(k.dirty>40&&Math.random()<dt*2)k.dirtP.push({x:20+Math.random()*140,y:16+Math.random()*70});
+ for(const p of k.dirtP)p.y+=dt*6;
+ if(k.dirtP.length>60)k.dirtP.splice(0,k.dirtP.length-60);
+}
+function drawMainTank(k,isDay){
+ const w=k.w;
+ const surfY=100-(w.level/100)*82;
+ // корпус
+ ctx.fillStyle='#232b3c';ctx.fillRect(8,12,184,100);
+ ctx.fillStyle='#3c4858';ctx.fillRect(8,12,184,3);
+ drawGravel(12,180,100,110);
+ // фильтр-колонна справа
+ if(k.mods.pump||k.mods.mech||k.mods.bio>0||k.mods.uv){
+  ctx.fillStyle='#2e3a52';ctx.fillRect(170,18,22,92);
+  ctx.fillStyle='#3c4858';ctx.fillRect(170,18,22,3);
+  let fy=20;
+  if(k.mods.mech){ctx.fillStyle=k.dirty>80?'#7a6a4a':'#8d7a5a';ctx.fillRect(172,fy,18,14);ctx.fillStyle='#4a5568';ctx.fillRect(172,fy,18,2);fy+=16;}
+  if(k.mods.bio>0){
+   const bh=6+k.mods.bio*7;
+   ctx.fillStyle='#243248';ctx.fillRect(172,fy,18,bh);
+   for(let i=0;i<k.mods.bio*10;i++){const bx=173+Math.random()*15,by=fy+2+Math.random()*(bh-4);ctx.fillStyle=Math.random()<.3?'#7f8c9b':'#5c6b80';ctx.fillRect(bx,by,2,2);}
+   if(k.bacteria>.1){ctx.fillStyle='rgba(62,207,110,'+Math.min(.8,k.bacteria)+')';ctx.fillRect(173,fy+2,16,Math.min(bh-4,bh*k.bacteria));}
+   fy+=bh+2;
+  }
+  if(k.mods.uv){ctx.fillStyle='#9b59b6';ctx.fillRect(172,fy,18,4);if(isDay&&k.light){ctx.fillStyle='#c58bd8';ctx.fillRect(173,fy+1,16,2);}fy+=6;}
+  // насос
+  ctx.fillStyle='#3c4858';ctx.fillRect(174,96,12,8);
+  ctx.fillStyle='#ffd23e';ctx.fillRect(178,99,4,2);
+  if(k.mods.pump&&animT%1<.5){ctx.fillStyle='rgba(111,214,255,.5)';ctx.fillRect(180,20,2,74);}
+ }
+ // нагреватель
+ if(k.mods.heater){
+  const heat=Math.abs(w.t-k.heaterSet)>.5;
+  ctx.fillStyle='#8d7a5a';ctx.fillRect(15,40,3,44);
+  ctx.fillStyle=heat?'#e8443a':'#3ecf6e';ctx.fillRect(16,84,1,3);
+  ctx.fillStyle='#3c4858';ctx.fillRect(14,38,5,3);
+ }
+ // вода
+ if(w.level>0){
+  ctx.fillStyle=waterTint(w);ctx.fillRect(10,surfY,168,100-surfY);
+  ctx.fillStyle='rgba(160,220,255,.5)';ctx.fillRect(10,surfY,168,1);
+  // мут/водоросли частицы
+  ctx.fillStyle='rgba(255,255,220,'+(w.turb/400)+')';
+  for(const p of k.dirtP)ctx.fillRect(p.x,p.y,1.5,1.5);
+  if(w.alg>8){ctx.fillStyle='rgba(60,180,70,'+(w.alg/240)+')';ctx.fillRect(10,surfY,168,100-surfY);}
+  // пузырьки
+  ctx.fillStyle='rgba(220,245,255,.7)';
+  for(const b of k.bubbles)ctx.fillRect(b.x,b.y,b.r,b.r);
+ }
+ // растения
+ for(let i=0;i<k.mods.plant;i++){
+  drawSpr(ctx,PLANT_SPR,16+i*26,96-8,1.2,false);
+ }
+ // укрытия
+ for(let i=0;i<k.mods.decor;i++){
+  ctx.fillStyle='#5c4a33';ctx.fillRect(110+i*18,94,14,8);ctx.fillStyle='#2a2018';ctx.fillRect(113+i*18,96,8,6);
+ }
+ // аэратор камень
+ if(k.mods.aero){ctx.fillStyle='#5c6b80';ctx.fillRect(166,94,8,6);}
+ // лампа
+ ctx.fillStyle='#3c4858';ctx.fillRect(10,8,168,4);
+ ctx.fillStyle=(k.light&&isDay)?'#fff8d0':'#2a3242';ctx.fillRect(14,10,160,2);
+ // сущности
+ for(const e of k.ents){
+  const spr=e.fish?(Math.floor(e.ft)%2?FISH_A:FISH_B):(Math.floor(e.ft)%2?SHRIMP_A:SHRIMP_B);
+  const flip=e.vx<0;
+  const size=e.fish?(.9+.9*e.size):(.7+.5*e.size);
+  let tint=null;
+  if(e.sickFlick)tint='#f0544f';
+  if(e.dead)tint='#8d8d8d';
+  if(e.fish&&FISH[e.fish]&&!tint){
+   // раскраска через замены цветов
+   const s2=spr.map(r=>r.replace(/b/g,FISH[e.fish].body).replace(/f/g,FISH[e.fish].fin));
+   drawSpr(ctx,s2,e.x-6*size,e.y-3*size,size,flip);
+  }else{
+   const s2=e.shrimp?spr:spr;
+   drawSpr(ctx,s2,e.x-5*size,e.y-3.5*size,size,flip,tint);
+  }
+  if(e.shrimp&&e.berries){ctx.fillStyle='#ffd23e';for(let i=0;i<4;i++)ctx.fillRect(e.x-3+((i*2)%5),e.y-1+Math.floor(i/2)*2,1,1);}
+ }
+ // корм
+ ctx.fillStyle='#8d6a3a';
+ for(const f of k.food)ctx.fillRect(f.x-1.5,f.y-1.5,2.5,2.5);
+ // уровень воды падает предупреждение
+ if(w.level<90){ctx.fillStyle='#f7b23e';ctx.font='6px monospace';ctx.fillText('долей воду!',95,surfY-2);}
+}
+function drawShrimpTank(k,isDay){
+ const w=k.w;
+ const surfY=96-(w.level/100)*66;
+ // куб
+ ctx.fillStyle='#232b3c';ctx.fillRect(40,26,120,76);
+ ctx.fillStyle='#3c4858';ctx.fillRect(40,26,120,2);
+ drawGravel(43,157,92,98);
+ // губка
+ if(k.mods.sponge){
+  ctx.fillStyle='#4a5568';ctx.fillRect(46,60,10,32);
+  ctx.fillStyle='#2a3242';ctx.fillRect(46,56,10,5);
+  if(k.bacteria>.1){ctx.fillStyle='rgba(62,207,110,.3)';ctx.fillRect(47,62,8,28*k.bacteria);}
+  if(k.dirty>70){ctx.fillStyle='rgba(120,100,70,.4)';ctx.fillRect(46,60,10,32);}
+ }
+ if(k.mods.heater){ctx.fillStyle='#8d7a5a';ctx.fillRect(146,50,3,40);}
+ // вода
+ if(w.level>0){
+  ctx.fillStyle=waterTint(w);ctx.fillRect(43,surfY,114,92-surfY);
+  ctx.fillStyle='rgba(160,220,255,.5)';ctx.fillRect(43,surfY,114,1);
+  ctx.fillStyle='rgba(220,245,255,.6)';
+  for(const b of k.bubbles)ctx.fillRect(b.x,b.y,b.r,b.r);
+  if(w.alg>8){ctx.fillStyle='rgba(60,180,70,'+(w.alg/240)+')';ctx.fillRect(43,surfY,114,92-surfY);}
+ }
+ // мох и растения
+ for(let i=0;i<Math.min(6,k.mods.plant);i++){
+  drawSpr(ctx,MOSS_SPR,50+i*17,84,1,false);
+ }
+ for(let i=0;i<k.mods.decor;i++){ctx.fillStyle='#5c4a33';ctx.fillRect(120+i*14,86,10,6);}
+ // лампа
+ ctx.fillStyle='#3c4858';ctx.fillRect(38,22,124,4);
+ ctx.fillStyle=(k.light&&isDay)?'#fff8d0':'#2a3242';ctx.fillRect(42,24,116,2);
+ for(const e of k.ents){
+  const spr=Math.floor(e.ft)%2?SHRIMP_A:SHRIMP_B;
+  const flip=e.vx<0;
+  const size=.8+.5*e.size;
+  let tint=null;
+  if(e.sickFlick)tint='#f0544f';
+  if(e.dead)tint='#8d8d8d';
+  drawSpr(ctx,spr,e.x-5*size,e.y-3.5*size,size,flip,tint);
+  if(e.berries){ctx.fillStyle='#ffd23e';for(let i=0;i<4;i++)ctx.fillRect(e.x-3+((i*2)%5),e.y-1+Math.floor(i/2)*2,1,1);}
+ }
+ ctx.fillStyle='#8d6a3a';
+ for(const f of k.food)ctx.fillRect(f.x-1.5,f.y-1.5,2.5,2.5);
+}
+/* ============ ПАНЕЛИ UI ============ */
+const P=document.getElementById('panel');
+function el(html){const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild;}
+function esc(s){return s.replace(/</g,'&lt;');}
+function renderPanel(){
+ const tab=S.tab;
+ if(tab==='tank'||tab==='shrimp')renderTankPanel();
+ else if(tab==='shop')renderShop();
+ else renderLearn();
+}
+function questCard(){
+ const q=QUESTS[S.questIdx];
+ if(!q)return el('<div class="card green" style="background:#1e5e33"><h3>🎉 Все задания выполнены!</h3><p>Ты собрал и запустил свою УЗВ. Экспериментируй: разные виды, креветочники, декор.</p></div>');
+ return el('<div class="q"><div class="t">📋 Задание '+(S.questIdx+1)+'/'+QUESTS.length+': '+esc(q.t)+'</div><div class="d">'+esc(q.d)+'</div><div class="r">Награда: '+q.r+' 🪙</div></div>');
+}
+function renderTankPanel(){
+ const k=curTank(),shrimp=S.tab==='shrimp';
+ P.innerHTML='';
+ P.appendChild(questCard());
+ const acts=el('<div class="card"><h3>Действия</h3></div>');
+ const row=el('<div class="row"></div>');
+ function btn(label,fn,cls){const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=label;b.onclick=fn;row.appendChild(b);return b;}
+ if(shrimp){
+  btn('🍤 Кормить ('+S.shrFeed+')',()=>{if(S.shrFeed>0){S.shrFeed--;feed('shr');}else toast('Корм для креветок кончился');},'green');
+ }else{
+  btn('🍚 Кормить ('+S.feed+')',()=>{if(S.feed>0){S.feed--;feed('fish');}else toast('Корм кончился');},'green');
+ }
+ btn('💧 10%',()=>waterChange(10));btn('💧 25%',()=>waterChange(25));
+ btn('🚰 Долить',()=>waterChange(0));
+ btn('🧽 Чистить фильтр',cleanFilter);
+ btn('🦠 Бактерии ('+S.bacteria+')',addBacteria,'gold');
+ if(!shrimp)btn('💊 Лечить ('+S.med+')',treat);
+ btn(k.light?'💡 Свет: вкл':'💡 Свет: выкл',light);
+ acts.appendChild(row);P.appendChild(acts);
+ // нагреватель
+ if(k.mods.heater){
+  const hc=el('<div class="card"><h3>🌡 Нагреватель: <span class="hset">'+k.heaterSet+'°C</span></h3></div>');
+  const sl=document.createElement('input');sl.type='range';sl.min=16;sl.max=30;sl.step=1;sl.value=k.heaterSet;sl.className='slider';
+  sl.oninput=()=>{k.heaterSet=+sl.value;hc.querySelector('.hset').textContent=k.heaterSet+'°C';};
+  hc.appendChild(sl);P.appendChild(hc);
+ }
+ // оборудование
+ const eq=el('<div class="card"><h3>⚙️ Оборудование</h3></div>');
+ const list=[];
+ if(shrimp){
+  list.push('Куб: '+(k.vol?'20 л':'нет'));
+  list.push('Губка: '+(k.mods.sponge?'✔ рабочая, чистота '+Math.round(100-k.dirty)+'%':'нет'));
+ }else{
+  list.push('Бак: '+(k.vol?(k.big?'300 л':'100 л'):'нет'));
+  list.push('Насос: '+(k.mods.pump?'✔':'нет'));
+  list.push('Мех. фильтр: '+(k.mods.mech?(k.dirty>80?'⚠️ забит':'✔ чистота '+Math.round(100-k.dirty)+'%'):'нет'));
+  list.push('Биофильтр: ур. '+(k.mods.bio||0)+' · зрелость '+Math.round(k.bacteria/(k.mods.bio||1)*100)+'%');
+ }
+ list.push('Аэратор: '+(k.mods.aero?'✔':'нет'));
+ list.push('Нагреватель: '+(k.mods.heater?'✔':'нет'));
+ if(!shrimp)list.push('УФ: '+(k.mods.uv?'✔':'нет'));
+ list.push('Растения: '+k.mods.plant+' · Укрытия: '+k.mods.decor);
+ list.push('Обитатели: '+(shrimp?shrimpCount(k)+' креветок':fishCount(k)+' рыб')+(shrimp?'':' · нагрузка '+loadNow(k).toFixed(1)));
+ if(!shrimp&&k.vol){const bm=densKg(k),dn=bm/(k.vol/1000);list.push('Ихтиомасса: '+(bm<1?Math.round(bm*1000)+' г':bm.toFixed(2)+' кг')+' · плотность '+dn.toFixed(1)+' кг/м³ (комфорт до 50)');}
+ const ul=el('<p>'+list.map(l=>'• '+esc(l)).join('<br>')+'</p>');
+ eq.appendChild(ul);P.appendChild(eq);
+ if(S.alerts&&S.alerts[S.tab==='shrimp'?'shrimp':'main']){
+  const al=S.alerts[S.tab==='shrimp'?'shrimp':'main'];
+  if(al.length){const ad=el('<div class="card"><h3>Журнал</h3></div>');
+   ad.appendChild(el('<p>'+al.map(a=>esc(a.msg)).join('<br>')+'</p>'));P.appendChild(ad);}
+ }
+}
+/* ---- МАГАЗИН ---- */
+const SHOP={
+ main:[
+  {id:'tank',k:'mod'},{id:'big',k:'mod'},{id:'pump',k:'mod'},{id:'mech',k:'mod'},{id:'bio',k:'mod'},{id:'aero',k:'mod'},{id:'heater',k:'mod'},{id:'uv',k:'mod'},{id:'plant',k:'mod'},{id:'decor',k:'mod'},
+  {id:'guppy',k:'fish'},{id:'neon',k:'fish'},{id:'gold',k:'fish'},{id:'cat',k:'fish'},{id:'trout',k:'fish'},{id:'sturgeon',k:'fish'},{id:'carp',k:'fish'},{id:'channel',k:'fish'},{id:'tilapia',k:'fish'},{id:'shrimp',k:'fish'},
+  {id:'feed',k:'cons'},{id:'bacteria',k:'cons'},{id:'med',k:'cons'}
+ ],
+ shrimp:[
+  {id:'cub',k:'mod',nm:'Креветочный куб 20 л',ds:'Маленький дом для креветок.',pr:150},
+  {id:'sponge',k:'mod'},{id:'aero',k:'mod',pr:80},{id:'heater',k:'mod',pr:120},{id:'plant',k:'mod',pr:40},{id:'decor',k:'mod',pr:30},
+  {id:'shrimp',k:'fish'},
+  {id:'shrFeed',k:'cons'},{id:'bacteria',k:'cons'},{id:'med',k:'cons'}
+ ]
+};
+function ownedInfo(id){
+ const k=curTank();
+ if(id==='tank'||id==='cub')return k.vol?'Есть':'—';
+ if(id==='big')return k.big?'Есть':'—';
+ if(id==='pump'||id==='mech'||id==='aero'||id==='heater'||id==='uv'||id==='sponge')return k.mods[id]?'Есть':'—';
+ if(id==='bio')return k.mods.bio?'Ур. '+k.mods.bio+'/3':'—';
+ if(id==='plant')return '×'+k.mods.plant;
+ if(id==='decor')return '×'+k.mods.decor;
+ if(id==='feed')return '×'+S.feed;if(id==='shrFeed')return '×'+S.shrFeed;
+ if(id==='bacteria')return '×'+S.bacteria;if(id==='med')return '×'+S.med;
+ return '';
+}
+function purchase(item){
+ const k=curTank(),shrimp=S.tab==='shrimp';
+ if(item.k==='cons'){
+  const c=CONSUM[item.id];if(!buy(c.pr,c.nm))return;S[item.id]+=(item.id==='feed'||item.id==='shrFeed')?5:1;renderPanel();return;
+ }
+ if(item.k==='fish'){
+  const F=item.id==='shrimp'?SHRIMP_KIND:FISH[item.id];
+  if(k.vol<=0){toast('Сначала купи бак!');return;}
+  if(!shrimp&&item.id==='shrimp'&&k.ents.some(e=>e.fish&&!FISH[e.fish].shrimpSafe)){
+   showModal('Опасное соседство','<p>Крупные рыбы (золотая рыбка, сомик) могут съесть креветок! Лучше сели их с гуппи и неонами — или держи креветок в креветочнике.</p>',true);return;
+  }
+  if(item.id!=='shrimp'&&FISH[item.id]&&FISH[item.id].tag){const w2=k.w,F2=FISH[item.id];
+   if(w2.t<F2.temp[0]-1||w2.t>F2.temp[1]+1)toast('⚠️ '+F2.nm+' нужна вода '+F2.temp[0]+'–'+F2.temp[1]+'°C!');
+   else if(w2.o2<F2.o2min)toast('⚠️ '+F2.nm+' требует O₂ ≥ '+F2.o2min+' мг/л — проверь аэрацию!');}
+  const mature=k.type==='shrimp'?k.mods.sponge&&k.bacteria>.2:(k.mods.bio>0&&k.bacteria>.2);
+  if(!buy(F.pr,F.nm))return;
+  const ent={size:.25,x:30+Math.random()*110,y:30+Math.random()*50,hunger:2,female:Math.random()<.55};
+  if(item.id==='shrimp'){ent.shrimp=true;ent.kind='shr';ent.size=.5;}
+  else ent.fish=item.id;
+  k.ents.push(ent);
+  if(!mature)showModal('⚠️ Вода ещё не созрела!','<p>Ты заселил'+(shrimp?' креветку':' рыбку')+' в несозревший бак.</p><p>В свежей системе без бактерий аммиак и нитрит быстро вырастут и отравят обитателей. В реальном аквариуме пусковой период биофильтра длится 20–60 суток при тёплой воде, а у холоднолюбивых рыб — до 1–2 месяцев. Купи «Бактерии» и добавь их в бак 🦠, корми по чуть-чуть и делай подмены воды, пока биофильтр наберёт силу.</p>',false);
+  renderPanel();return;
+ }
+ // модули
+ const m=MODS[item.id]||item;
+ if(!m.pr){return;}
+ const price=item.pr||m.pr;
+ const already=item.id==='tank'?k.vol>0:item.id==='big'?k.big:(item.id==='bio'?k.mods.bio>=3:(['plant','decor'].includes(item.id)?false:k.mods[item.id]));
+ if(already){toast('Уже установлено');return;}
+ if(!buy(price,m.nm))return;
+ switch(item.id){
+  case 'tank':case 'cub':k.vol=shrimp?20:100;k.bacteria=Math.max(k.bacteria,.2);break;
+  case 'big':k.big=true;k.vol=300;break;
+  case 'pump':case 'mech':case 'aero':case 'heater':case 'uv':case 'sponge':k.mods[item.id]=true;break;
+  case 'bio':k.mods.bio=Math.min(3,k.mods.bio+1);break;
+  case 'plant':k.mods.plant++;break;
+  case 'decor':k.mods.decor++;break;
+ }
+ renderPanel();
+}
+function renderShop(){
+ P.innerHTML='';
+ P.appendChild(el('<h2 class="sect">Магазин · '+(S.tab==='shrimp'?'Креветочник':'УЗВ')+'</h2>'));
+ for(const it of SHOP[S.tab==='shrimp'?'shrimp':'main']){
+  let nm,ds,pr;
+  if(it.k==='fish'){const F=it.id==='shrimp'?SHRIMP_KIND:FISH[it.id];nm=F.nm;ds='Темп '+F.temp[0]+'–'+F.temp[1]+'°C · pH '+F.ph[0]+'–'+F.ph[1]+(F.shrimpSafe?' · креветки-соседи: ок':'');pr=F.pr;}
+  else if(it.k==='cons'){const c=CONSUM[it.id];nm=c.nm;ds=c.ds;pr=c.pr;}
+  else{const m=MODS[it.id];nm=m.nm;ds=m.ds;pr=m.pr;}
+  const card=el('<div class="shopItem"><div class="info"><div class="nm">'+esc(nm)+'</div><div class="ds">'+esc(ds)+'</div><div class="ds">В наличии: '+esc(ownedInfo(it.id))+'</div></div><div><div class="price" style="text-align:right">'+pr+' 🪙</div></div></div>');
+  const b=document.createElement('button');b.className='btn green';b.textContent='Купить';
+  b.onclick=()=>purchase(it);card.appendChild(b);
+  P.appendChild(card);
+ }
+ const sell=el('<div class="card"><h3>💰 Продажа выросшего</h3><p>Рыбы и креветки растут, когда накормлены и вода в порядке. Выросших можно продать дороже, чем купил.</p></div>');
+ const k=curTank();
+ const grown=k.ents.filter(e=>e.size>=1);
+ if(grown.length){
+  const row=el('<div class="row"></div>');
+  for(const g of grown.slice(0,4)){
+   const b=document.createElement('button');b.className='btn gold';
+   b.textContent='Продать: '+(g.fish?FISH[g.fish].nm:'Креветку')+' ('+((g.fish?FISH[g.fish].sl:SHRIMP_KIND.sl))+' 🪙)';
+   b.onclick=()=>{k.ents=k.ents.filter(x=>x!==g);S.coins+=(g.fish?FISH[g.fish].sl:SHRIMP_KIND.sl);toast('Продано!');renderPanel();};
+   row.appendChild(b);
+  }
+  sell.appendChild(row);
+ }else sell.appendChild(el('<p class="small">Выросших пока нет — следи за кормлением и водой.</p>'));
+ P.appendChild(sell);
+}
+/* ---- УЧЕБНИК ---- */
+const LESSONS=[
+ ['Что такое УЗВ','Установка замкнутого водоснабжения — это замкнутый цикл: рыба делает отходы → фильтры их перерабатывают → чистая вода возвращается в бак. Твоя цель — собрать систему, где показатели сами держатся в норме.'],
+ ['Азотный цикл','Отходы и корм разлагаются в аммиак. Ядовита его свободная форма NH₃ — её доля растёт с pH и температурой (формула Эмерсона). Бактерии перерабатывают её в нитрит (NO₂), а другие — в нитрат (NO₃), который едят растения. Для окисления 1 г аммонийного азота до нитратов бактериям нужно 4–4.6 г кислорода!'],
+ ['Созревание биофильтра','Новые фильтры пусты — бактерий ещё нет. В настоящих УЗВ пусковой период длится 20–60 суток при тёплой воде (у холоднолюбивых — до 1–2 месяцев), поэтому его стараются провести до заселения рыбы. В игре — быстрее, но суть та же: пока фильтр «созревает», аммиак и нитрит подскакивают. Корми по чуть-чуть, делай подмены, следи за показателями.'],
+ ['Подмены воды','Подмена разбавляет нитрат и муть и привносит свежую воду. В настоящих УЗВ подменяют 5–15% в неделю. Не забывай после подмены доливать воду до нормы!'],
+ ['Кормление','Самая частая ошибка новичка — перекорм. Несъеденный корм гниёт и превращается в аммиак. Корми понемногу, корм должен быть съеден за несколько минут.'],
+ ['Кислород','Рыбы и бактерии дышат кислородом. Минимум для благополучия — 5 мг/л, но потребности различаются: форели нужно ≥7 мг/л, карпу ≥4, а тилапия и канальный сом переносят 3–4. Тёплая вода держит O₂ хуже, ночью растения его не выделяют — поэтому аэратор очень полезен.'],
+ ['Муть и водоросли','Муть — это взвесь от грязи и перекорма: её ловит мех. фильтр. Зелёная вода — водоросли: они любят свет и нитрат. Помогают подмены, меньше света и УФ-лампа.'],
+ ['Креветки','Вишнёвые креветки чувствительнее рыб: им нужен зрелый фильтр, стабильная вода, много растений и укрытий. В опытах с креветками хлорелла (зелёные водоросли) снижала нитриты — в игре немного водорослей в креветочнике даже полезно. При идеальных условиях креветки размножаются — самки носят икру под брюшком.'],
+ ['Совместимость','Крупные рыбы могут съесть мелких и креветок. Кст., креветок с гуппи и неонами можно, с сомиком и золотой — нельзя. Одна золотая рыбка требует много объёма — не сели её в крошечный бак.'],
+ ['Советы для настоящей УЗВ','1) Фильтр работает всегда, даже ночью. 2) Промывай губку в аквариумной воде, а не под краном — так выживут бактерии. 3) Новую воду дегазируй и подгоняй по температуре. 4) Запасись тестами воды. 5) Корми в пределах суточного рациона — примерно 2–3% массы рыбы в день. 6) Ихтиомассу держи в пределах 50–100 кг/м³. 7) Терпение: запущенная система надёжнее любой спешки.']
+];
+function renderLearn(){
+ P.innerHTML='';
+ const idx=Math.min(S.tutStep,LESSONS.length-1);
+ P.appendChild(el('<h2 class="sect">Учебник · '+(idx+1)+'/'+LESSONS.length+'</h2>'));
+ P.appendChild(el('<div class="card"><h3>'+esc(LESSONS[idx][0])+'</h3><p>'+esc(LESSONS[idx][1])+'</p></div>'));
+ const pb=el('<div class="pageBtns"></div>');
+ const prev=document.createElement('button');prev.className='btn';prev.textContent='← Назад';
+ prev.onclick=()=>{if(S.tutStep>0){S.tutStep--;renderPanel();}};
+ const next=document.createElement('button');next.className='btn on';next.textContent='Далее →';
+ next.onclick=()=>{if(S.tutStep<LESSONS.length-1){S.tutStep++;renderPanel();}else toast('Учебник пройден! Применение на практике — твой квест 📋');};
+ pb.appendChild(prev);pb.appendChild(next);P.appendChild(pb);
+}
+/* ============ ПАРАМЕТРЫ ============ */
+const PDESC={
+ t:'Температура. Зависит от нагревателя и объёма. У каждого вида свой диапазон.',
+ o2:'Кислород: минимум 5 мг/л для благополучия рыб; форели нужно ≥7, карпу ≥4, тилапии и канальному сому ≥3–4. Тёплая вода держит O₂ хуже, ночью растения не выделяют его — спасает аэратор.',
+ ph:'pH: оптимум для нитрификации и большинства рыб 6.5–7.5. Чем выше pH, тем больше ядовитого свободного аммиака в воде.',
+ nh3:'Свободный аммиак NH₃ — самый ядовитый. Норма ≤0.02–0.05 мг/л, для лососевых ещё ниже. Ядовита только свободная форма: её доля растёт с pH и температурой (в игре — по формуле Эмерсона). Перерабатывает зрелый биофильтр.',
+ no2:'Нитрит — промежуточный продукт цикла. Норма 0.02–0.2 мг/л; кратковременно рыбы терпят до 1–2 мг/л, но это уже стресс.',
+ no3:'Нитрат — конечный продукт. Норма в УЗВ 20–40 мг/л. Рыбы терпят больше: форель до 275, карп до 300, канальный сом до 400 мг/л. Его едят растения и убирают подмены.',
+ turb:'Мутность от грязи и перекорма. Ловит мех. фильтр.',
+ alg:'Водоросли от света и нитратов. Помогают подмены и УФ.'
+};
+function paramColor(id,w,k){
+ switch(id){
+  case 't':{const ts=k.ents.filter(e=>e.fish).map(e=>FISH[e.fish].temp);
+   const lo=ts.length?Math.max(...ts.map(t=>t[0])):(k.type==='shrimp'?20:18),hi=ts.length?Math.min(...ts.map(t=>t[1])):(k.type==='shrimp'?26:28);
+   return w.t>=lo&&w.t<=hi?'ok':(w.t>=lo-2&&w.t<=hi+2?'warn':'bad');}
+  case 'o2':{let m=5;if(k.type==='shrimp')m=5;else{const fs2=fishSpecs(k);if(fs2.length)m=Math.min(...fs2.map(F=>F.o2min));}
+   return w.o2>=m+.5?'ok':(w.o2>=Math.max(2.5,m-2)?'warn':'bad');}
+  case 'ph':return w.ph>=6.5&&w.ph<=7.5?'ok':(w.ph>=6&&w.ph<=8.5?'warn':'bad');
+  case 'nh3':return w.fnh3<.02?'ok':(w.fnh3<.05?'warn':'bad');
+  case 'no2':return w.no2<.2?'ok':(w.no2<1?'warn':'bad');
+  case 'no3':{let m=150;if(k.type==='shrimp')m=100;else{const fs2=fishSpecs(k);if(fs2.length)m=Math.min(...fs2.map(F=>F.no3max));}
+   return w.no3<m*.5?'ok':(w.no3<m?'warn':'bad');}
+  case 'turb':return w.turb<15?'ok':(w.turb<40?'warn':'bad');
+  case 'alg':return w.alg<15?'ok':(w.alg<40?'warn':'bad');
+ }
+}
+function paramVal(id,w){
+ switch(id){case 't':return w.t.toFixed(1);case 'o2':return w.o2.toFixed(1);
+  case 'ph':return w.ph.toFixed(2);case 'nh3':return w.fnh3.toFixed(3);
+  case 'no2':return w.no2.toFixed(2);case 'no3':return w.no3.toFixed(0);
+  case 'turb':return Math.round(w.turb);case 'alg':return Math.round(w.alg);}
+}
+const CLR={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
+function renderParams(){
+ const k=curTank(),w=k.w;
+ const box=document.getElementById('params');
+ if(k.vol<=0){box.innerHTML='<div class="param" style="grid-column:1/-1;cursor:auto"><div class="pname">Пусто</div><div class="pval">Купи бак 🛒</div></div>';return;}
+ box.innerHTML='';
+ for(const p of PARAMS){
+  const st=paramColor(p.id,w,k);
+  const d=el('<div class="param"><div class="pname">'+p.nm+'</div><div class="pval" style="color:'+CLR[st]+'">'+paramVal(p.id,w)+'<span class="small"> '+p.unit+'</span></div><div class="bar"><i style="background:'+CLR[st]+';width:'+barW(p.id,w)+'"></i></div></div>');
+  d.onclick=()=>showModal(p.nm+(p.unit?' ('+p.unit+')':''),'<p>'+PDESC[p.id]+'</p>');
+  box.appendChild(d);
+ }
+}
+function barW(id,w){
+ switch(id){
+  case 't':return Math.min(100,Math.max(0,(w.t-4)/30*100))+'%';
+  case 'o2':return Math.min(100,w.o2/12*100)+'%';
+  case 'ph':return Math.min(100,Math.max(0,(w.ph-5.5)/3.5*100))+'%';
+  case 'nh3':return Math.min(100,w.fnh3*1200)+'%';
+  case 'no2':return Math.min(100,w.no2*100)+'%';
+  case 'no3':return Math.min(100,w.no3/2)+'%';
+  case 'turb':return w.turb+'%';
+  case 'alg':return w.alg+'%';
+ }
+}
+function renderAlerts(){
+ const box=document.getElementById('alerts');
+ const al=(S.alerts||{})[S.tab==='shrimp'?'shrimp':'main']||[];
+ box.innerHTML=al.map(a=>'<div class="alert '+(a.msg.includes('💀')?'bad':'warn')+'">'+esc(a.msg)+'</div>').join('');
+}
+function renderHeader(){
+ document.getElementById('coins').textContent=S.coins;
+ document.getElementById('day').textContent=S.day;
+ const h=Math.floor(S.tmin/60),m=Math.floor(S.tmin%60);
+ document.getElementById('clock').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+ document.getElementById('speedBtn').textContent='x'+S.speed;
+}
+/* ============ МОДАЛКИ ============ */
+function showModal(title,html,closeOnly){
+ const m=document.getElementById('modal'),box=document.getElementById('modalBox');
+ box.innerHTML='<h3>'+esc(title)+'</h3>'+html+'<div class="row"><button class="btn on" id="mClose" style="width:100%">Понятно</button></div>';
+ box.querySelector('#mClose').onclick=()=>m.classList.remove('show');
+ m.classList.add('show');
+}
+/* ============ ВКЛАДКИ ============ */
+const tabs=document.querySelectorAll('#tabs button');
+tabs.forEach(b=>b.onclick=()=>{
+ tabs.forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ S.tab=b.dataset.tab;renderPanel();renderParams();renderAlerts();
+});
+document.getElementById('speedBtn').onclick=()=>{S.speed=S.speed===1?2:S.speed===2?5:1;renderHeader();};
+document.getElementById('helpBtn').onclick=()=>showModal('Как играть','<p>🛒 <b>Магазин</b>: собери УЗВ — бак, насос, фильтры. Смотри задание 📋.</p><p>🏠 <b>Бак УЗВ</b> — основная система: заселяй рыб, кормись, следи за показателями и делай подмены.</p><p>🦐 <b>Креветочник</b> — отдельный маленький куб для креветок: им нужен мох, укрытия и идеальная вода.</p><p>📖 <b>Учебник</b> — коротко о том, как всё устроено в настоящей УЗВ.</p><p>Прогресс сохраняется сам.</p>');
+/* ============ ЦИКЛ ============ */
+let last=performance.now(),uiT=0,saveT=0;
+function step(){
+ const now=performance.now();
+ const dt=Math.min(.1,(now-last)/1000);last=now;
+ doTick(dt);updateEnts(curTank(),dt);render(dt);
+ uiT+=dt;if(uiT>.4){uiT=0;renderParams();renderHeader();renderAlerts();}
+ saveT+=dt;if(saveT>5){saveT=0;save();}
+}
+setInterval(step,33);
+function init(){
+ const fresh=!load();
+ resize();
+ if(fresh){
+  showModal('🐟 Добро пожаловать в Пиксель УЗВ!','<p>Ты — фермер, который собирает свою УЗВ (установку замкнутого водоснабжения): расти рыбу и креветок, следи за водой, учись азотному циклу.</p><p><b>Как поставить на айфон:</b> в Safari нажми «Поделиться» → «На экран „Домой“». Приложение откроется на весь экран, как родное.</p><p>Начни с магазина 🛒 и задания 📋. Удачи!</p>');
+ }
+ tabs.forEach(x=>x.classList.toggle('on',x.dataset.tab===S.tab));
+ renderPanel();renderParams();renderAlerts();renderHeader();
+ step();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();last=performance.now();});
+init();
+</script>
+</body>
+</html>
